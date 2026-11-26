@@ -1,671 +1,253 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="th">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ข้อสอบปลายภาค - อินเตอร์เฟซเบื้องต้น</title>
-    <style>
-        /* ============================
-           CSS: Cyberpunk + Glassmorphism 
-           ============================ */
-        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&family=Share+Tech+Mono&display=swap');
-
-        :root {
-            --neon-blue: #00f3ff;
-            --neon-pink: #ff00ff;
-            --bg-color: #050510;
-            --glass-bg: rgba(10, 10, 25, 0.6);
-            --glass-border: rgba(0, 243, 255, 0.3);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-        }
-
-        body {
-            font-family: 'Sarabun', sans-serif;
-            background-color: var(--bg-color);
-            background-image: 
-                radial-gradient(circle at 15% 50%, rgba(0, 243, 255, 0.08), transparent 25%),
-                radial-gradient(circle at 85% 30%, rgba(255, 0, 255, 0.08), transparent 25%);
-            color: #fff;
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            overflow-x: hidden;
-            
-            /* ป้องกันการคลุมดำข้อความเพื่อคัดลอก */
-            -webkit-user-select: none;
-            -moz-user-select: none;
-            -ms-user-select: none;
-            user-select: none;
-        }
-
-        /* Scanline effect */
-        body::after {
-            content: "";
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.15), rgba(0,0,0,0.15) 1px, transparent 1px, transparent 2px);
-            pointer-events: none;
-            z-index: 999;
-        }
-
-        .container {
-            width: 90%;
-            max-width: 800px;
-            background: var(--glass-bg);
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--glass-border);
-            border-radius: 15px;
-            padding: 30px;
-            box-shadow: 0 0 20px rgba(0, 243, 255, 0.1), inset 0 0 10px rgba(255, 0, 255, 0.05);
-            position: relative;
-            z-index: 10;
-            margin: 40px 0;
-        }
-
-        h1, h2, h3 {
-            font-family: 'Share Tech Mono', 'Sarabun', monospace;
-            text-align: center;
-            text-transform: uppercase;
-        }
-
-        .text-neon-blue { color: var(--neon-blue); text-shadow: 0 0 8px var(--neon-blue); }
-        .text-neon-pink { color: var(--neon-pink); text-shadow: 0 0 8px var(--neon-pink); }
-        
-        /* Dashboard Info Text */
-        .info-panel {
-            border-left: 4px solid var(--neon-pink);
-            padding-left: 15px;
-            margin-bottom: 25px;
-            line-height: 1.6;
-            font-size: 1.1rem;
-        }
-
-        .info-panel p { margin-bottom: 5px; }
-
-        /* Inputs & Buttons */
-        input[type="text"] {
-            width: 100%;
-            padding: 12px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--neon-blue);
-            color: var(--neon-blue);
-            font-size: 1.2rem;
-            border-radius: 5px;
-            outline: none;
-            margin-bottom: 20px;
-            font-family: 'Share Tech Mono', 'Sarabun', monospace;
-            transition: box-shadow 0.3s ease;
-            
-            /* อนุญาตให้พิมพ์และเลือกข้อความในช่องกรอกชื่อได้ */
-            -webkit-user-select: text;
-            -moz-user-select: text;
-            -ms-user-select: text;
-            user-select: text;
-        }
-
-        input[type="text"]:focus {
-            box-shadow: 0 0 15px rgba(0, 243, 255, 0.5);
-        }
-
-        button {
-            display: block;
-            width: 100%;
-            padding: 15px;
-            background: transparent;
-            color: #fff;
-            border: 2px solid var(--neon-blue);
-            font-size: 1.2rem;
-            font-weight: bold;
-            border-radius: 5px;
-            cursor: pointer;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-            transition: all 0.3s ease;
-            position: relative;
-            overflow: hidden;
-            font-family: 'Share Tech Mono', 'Sarabun', monospace;
-        }
-
-        button:hover {
-            background: var(--neon-blue);
-            color: #000;
-            box-shadow: 0 0 20px var(--neon-blue);
-        }
-
-        button.btn-pink {
-            border-color: var(--neon-pink);
-        }
-
-        button.btn-pink:hover {
-            background: var(--neon-pink);
-            box-shadow: 0 0 20px var(--neon-pink);
-        }
-
-        /* Exam Section */
-        #timer {
-            font-family: 'Share Tech Mono', monospace;
-            font-size: 1.5rem;
-            color: var(--neon-pink);
-            text-align: right;
-            margin-bottom: 15px;
-            text-shadow: 0 0 10px var(--neon-pink);
-        }
-
-        .question-box {
-            font-size: 1.2rem;
-            margin-bottom: 20px;
-            line-height: 1.5;
-            background: rgba(255, 255, 255, 0.05);
-            padding: 15px;
-            border-radius: 8px;
-            border-left: 4px solid var(--neon-blue);
-        }
-
-        .options-list {
-            list-style: none;
-        }
-
-        .option-item {
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 12px 15px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-        }
-
-        .option-item:hover {
-            border-color: var(--neon-blue);
-            background: rgba(0, 243, 255, 0.1);
-        }
-
-        .option-item.selected {
-            border-color: var(--neon-pink);
-            background: rgba(255, 0, 255, 0.1);
-            box-shadow: 0 0 10px rgba(255, 0, 255, 0.3);
-        }
-
-        /* Scores Table */
-        .score-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 20px;
-        }
-        .score-table th, .score-table td {
-            border: 1px solid var(--glass-border);
-            padding: 12px;
-            text-align: left;
-        }
-        .score-table th {
-            color: var(--neon-pink);
-            background: rgba(255, 0, 255, 0.1);
-            font-family: 'Share Tech Mono', 'Sarabun', monospace;
-            text-transform: uppercase;
-        }
-        .score-table tr:nth-child(even) {
-            background: rgba(255, 255, 255, 0.05);
-        }
-        .score-table tr:hover {
-            background: rgba(0, 243, 255, 0.1);
-        }
-        #scores-content {
-            max-height: 400px;
-            overflow-y: auto;
-            border-radius: 5px;
-        }
-
-        /* Screens Management */
-        .screen { display: none; }
-        .screen.active { display: block; animation: fadeIn 0.5s ease; }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Loader */
-        .loader {
-            border: 4px solid rgba(255,255,255,0.1);
-            border-top: 4px solid var(--neon-blue);
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin: 20px auto;
-        }
-
-        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-    </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ส่งใบงาน Circuit Wizard บทที่ 1 ดิจิตอลพื้นฐาน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12263a;--mute:#4d6070;--line:#cdd9e0;--bg:#f6f9fa;--card:#fff;--teal:#0b6e6a;--teal-d:#084f4c;--hi:#ffd45e;--ok:#0b7a3e;--bad:#b3261e}
+*{box-sizing:border-box}
+html{scroll-padding-top:70px}
+body{margin:0;font:17px/1.6 'Noto Sans Thai',Tahoma,sans-serif;color:var(--ink);background:var(--bg)}
+header{background:var(--teal-d);color:#fff;padding:20px 16px 16px}
+header .w,main{max-width:980px;margin:0 auto}
+h1{margin:0;font-size:26px;font-weight:800;line-height:1.3}
+header p{margin:4px 0 0;color:#cfe9e6}
+nav{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line)}
+nav .w{max-width:980px;margin:0 auto;display:flex;gap:4px;overflow-x:auto;padding:6px 10px}
+nav a{white-space:nowrap;padding:6px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover,nav a:focus-visible{background:#e6f2f1;outline:2px solid var(--teal)}
+nav a.done{color:var(--ok)}
+nav a.done::after{content:" ✓"}
+main{padding:16px}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:0 0 18px}
+h2{margin:0 0 4px;font-size:21px;color:var(--teal-d)}
+h2 small{font-weight:400;color:var(--mute);font-size:15px;margin-left:6px}
+h3{margin:18px 0 6px;font-size:17px}
+.hint{color:var(--mute);font-size:15px;margin:2px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:3px}
+input,select,textarea{font:inherit;width:100%;padding:8px 10px;border:1.5px solid #9db0bc;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--hi);outline-offset:1px;border-color:var(--teal)}
+textarea{min-height:76px;resize:vertical}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+th{background:#e6f2f1;font-size:15px}
+td.c{text-align:center}
+td input,td select{padding:6px 8px}
+.q{margin:12px 0 4px;font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:14px}
+.dg{border:1px solid var(--line);border-radius:10px;padding:8px;width:128px;text-align:center}
+.dg svg{width:56px;height:88px;display:block;margin:0 auto 4px}
+.dg path{fill:#dfe7ec;cursor:pointer;stroke:#fff;stroke-width:1}
+.dg path.on{fill:var(--teal)}
+.dg .n{font-weight:800;font-size:20px}
+.bits{font-family:ui-monospace,Consolas,monospace;font-size:15px;letter-spacing:2px}
+.dg select{margin-top:4px;font-size:14px;padding:4px}
+.bar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 16px;z-index:5}
+.bar .w{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.prog{flex:1;min-width:160px;height:10px;background:#dbe5ea;border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
+button{font:inherit;font-weight:600;padding:9px 18px;border-radius:9px;border:1.5px solid var(--teal);background:#fff;color:var(--teal-d);cursor:pointer;min-height:44px}
+button.p{background:var(--teal);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.msg{font-size:15px;font-weight:600}
+.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.tag{display:inline-block;background:var(--hi);padding:0 8px;border-radius:6px;font-size:14px;font-weight:600;color:#3b2d00}
+a.sw{color:var(--teal-d)}
+dialog{max-width:860px;width:94%;border:none;border-radius:12px;padding:20px;max-height:88vh}
+dialog::backdrop{background:#0008}
+.ans{white-space:pre-wrap;background:#f1f6f8;border-radius:8px;padding:8px 10px;margin:2px 0 8px}
+.good{color:var(--ok);font-weight:700}.wrong{color:var(--bad);font-weight:700}
+#T{display:none}
+body.teacher #S{display:none}body.teacher #T{display:block}body.teacher nav,body.teacher .bar.st{display:none}
+@media(max-width:600px){h1{font-size:22px}section{padding:14px}}
+</style>
 </head>
 <body>
+<header><div class="w"><h1>ใบงานทดลอง Circuit Wizard บทที่ 1 ดิจิตอลพื้นฐาน</h1>
+<p id="sub">กรอกผลการทดลองทั้ง 5 ข้อ ระบบบันทึกในเครื่องให้อัตโนมัติ แล้วกดส่งเมื่อเสร็จ</p></div></header>
 
-    <div class="container">
-        
-        <div id="intro-screen" class="screen active">
-            <h1 class="text-neon-blue" style="margin-bottom: 20px;">SYSTEM // INITIATED</h1>
-            
-            <div class="info-panel">
-                <p><strong>วิทยาลัยสารพัดช่างศรีสะเกษ</strong></p>
-                <p>สำนักงานคณะกรรมการการอาชีวศึกษา กระทรวงศึกษาธิการ</p>
-                <p class="text-neon-pink">ต้นฉบับข้อสอบปลายภาค ภาคเรียนที่ 1/2569 รูปแบบออนไลน์(QR-Code)</p>
-                <br>
-                <p><strong>รหัสวิชา:</strong> 20105-2021</p>
-                <p><strong>ชื่อวิชา:</strong> อินเตอร์เฟซเบื้องต้น ท-ป-น 1-3-2</p>
-                <p>นักศึกษาสาขาวิชา อิเล็กทรอนิกส์ ระดับชั้น ปวช.3 ทวิศึกษา</p>
-                <br>
-                <p><strong>ข้อสอบจำนวน:</strong> 40 ข้อ | <strong>คะแนนเต็ม:</strong> 40 คะแนน</p>
-                <p><strong>เวลา:</strong> 60 นาที</p>
-                <p><strong>ครูผู้ออกข้อสอบ:</strong> นายวิทยากร วรรณา</p>
-            </div>
+<div id="S">
+<nav aria-label="ข้ามไปยังหัวข้อ"><div class="w" id="nav"></div></nav>
+<main id="form"></main>
+<div class="bar st"><div class="w">
+<div class="prog" aria-hidden="true"><i id="pg"></i></div><span id="pt" class="msg"></span>
+<button type="button" id="dl">ดาวน์โหลดไฟล์คำตอบ</button>
+<button type="button" id="send" class="p">ส่งคำตอบ</button>
+<span id="st" class="msg" role="status"></span></div></div>
+<main><p class="hint">สำหรับครู: <a class="sw" href="#teacher">เปิดหน้าตรวจงาน</a></p></main>
+</div>
 
-            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 30px;">
-                <button onclick="showScreen('login-screen')">ถัดไป เพื่อสอบ (NEXT) >></button>
-                <button class="btn-pink" onclick="fetchAndShowScores()">ดูคะแนนสอบ (VIEW SCORES)</button>
-            </div>
-        </div>
+<div id="T"><main>
+<section><h2>หน้าตรวจงานสำหรับครู</h2>
+<p class="hint">ดึงคำตอบจากชีต (Google Apps Script) หรือเลือกไฟล์ .json ที่นักเรียนดาวน์โหลดมา ระบบตรวจตารางที่มีเฉลยให้อัตโนมัติ ส่วนข้อเขียนครูให้คะแนนเองในช่องคะแนน</p>
+<div class="grid"><div><label for="tk">รหัสผ่านครู (TEACHER_KEY)</label><input id="tk" type="password" autocomplete="off"></div>
+<div style="display:flex;gap:8px;align-items:end"><button class="p" id="load" type="button">โหลดจากชีต</button></div>
+<div><label for="fi">หรือเลือกไฟล์ .json (เลือกได้หลายไฟล์)</label><input id="fi" type="file" accept=".json" multiple></div></div>
+<p class="msg" id="tm" role="status"></p>
+<div class="tw"><table id="tt"><thead></thead><tbody></tbody></table></div>
+<p><button type="button" id="csv">ส่งออก CSV</button> <a class="sw" href="#" id="back">กลับหน้านักเรียน</a></p></section>
+</main>
+<dialog id="dlg"></dialog></div>
 
-        <div id="scores-screen" class="screen">
-            <h1 class="text-neon-blue" style="margin-bottom: 20px;">LEADERBOARD // SCORES</h1>
-            
-            <div id="scores-loading" style="text-align: center;">
-                <div class="loader"></div>
-                <p class="text-neon-pink">กำลังดึงข้อมูลคะแนนสอบจากระบบ...</p>
-            </div>
-            
-            <div id="scores-content" style="display: none;">
-                <table class="score-table">
-                    <thead>
-                        <tr>
-                            <th>ลำดับ</th>
-                            <th>ชื่อ-นามสกุล</th>
-                            <th>คะแนน</th>
-                        </tr>
-                    </thead>
-                    <tbody id="scores-table-body">
-                        </tbody>
-                </table>
-            </div>
-            
-            <button style="margin-top: 20px;" onclick="showScreen('intro-screen')"><< ย้อนกลับ (BACK)</button>
-        </div>
+<script>
+/* ===== ตั้งค่า ===== */
+const CONFIG={
+  ENDPOINT:'https://script.google.com/macros/s/AKfycbzNTdCVSXDTH_rZSdvcfIavuFArhaoF6RaUhZUz3ytYmpptziGYMQWk0Y3ScYGBi15l_Q/exec',            // วาง URL ของ Google Apps Script (Web app) ที่ลงท้าย /exec ถ้าเว้นว่าง ระบบจะให้ดาวน์โหลดไฟล์แทน
+  FORM_ID:'lab1-digital-basics'
+};
+/* ===== ข้อมูลใบงาน ===== */
+const E1=['กด','ปล่อย','กด (สลับขั้ว LED)','กด (R = 1 kΩ)'];
+const E2=[['ดิจิตอล','สวิตช์เปิด'],['ดิจิตอล','สวิตช์ปิด'],['อนาล็อก','VR 0%'],['อนาล็อก','VR 25%'],['อนาล็อก','VR 50%'],['อนาล็อก','VR 75%'],['อนาล็อก','VR 100%']];
+const GATES=[['and','แอนด์','0001'],['or','ออร์','0111'],['nand','แนนด์','1110'],['nor','นอร์','1000'],['xor','เอ็กซ์คลูซีฟออร์','0110']];
+const AB=['0 0','0 1','1 0','1 1'];
+const SEG='abcdefg';
+const DIG=['1111110','0110000','1101101','1111001','0110011','1011011','0011111','1110000','1111111','1110011'];
+const E5=[['50 kΩ','10 µF'],['50 kΩ','100 µF'],['10 kΩ','100 µF']];
+const KEY1=[['สว่าง','H','1'],['ดับ','L','0'],['ดับ','H','1'],[['สว่าง','หรี่'],'H','1']];
+const Q={
+ e1:['เมื่อสลับขั้ว LED เกิดอะไรขึ้น เพราะเหตุใด (ใช้คำว่าไบอัสตรงและไบอัสกลับ)','เมื่อเปลี่ยน R เป็น 1 kΩ ความสว่างเปลี่ยนอย่างไร เพราะเหตุใด','ต่อ LED และ R เข้ากับ +9 V แล้วใช้ Q ต่อลงกราวด์ผ่านสวิตช์ เมื่อ Q เป็นลอจิก 0 LED ติดสว่างหรือไม่ อธิบายผล'],
+ e2:['แรงดันเอาต์พุตของวงจรดิจิตอลมีกี่ค่า คือค่าใดบ้าง','แรงดันเอาต์พุตของวงจรอนาล็อกต่างจากวงจรดิจิตอลอย่างไร'],
+ e3:['เกตใดให้เอาต์พุตเป็น 1 เฉพาะเมื่ออินพุตทั้งสองเป็น 1','เกตแนนด์และนอร์เป็นการกลับสถานะลอจิกของเกตใด','เกตเอ็กซ์คลูซีฟออร์ให้เอาต์พุตเป็น 1 เมื่ออินพุตเป็นอย่างไร','เปรียบเทียบผลที่ได้กับตารางที่ 1-6 ในหนังสือ ตรงกันหรือไม่ ถ้าไม่ตรงให้ระบุสาเหตุ'],
+ e4:['เซเว่นเซกเมนต์แบบคอมมอนแคโทดต้องรับลอจิกใดจึงจะเปล่งแสง และไอซีที่ต่อต้องเป็นแบบแอกตีฟอะไร','เซเว่นเซกเมนต์แบบคอมมอนแอโนดต้องรับลอจิกใดจึงจะเปล่งแสง','ถ้าไม่ต่อตัวต้านทานที่แต่ละขา จะเกิดผลอย่างไรกับ LED'],
+ e5:['เมื่อเพิ่มค่า C1 จาก 10 µF เป็น 100 µF การกระพริบเร็วขึ้นหรือช้าลง','เมื่อลดค่า R1 การกระพริบเปลี่ยนไปอย่างไร','ถ้าต่อขั้วบวกและขั้วลบของ C1 กลับกัน จะเกิดอะไรขึ้นกับวงจร (ใช้ผลจากโปรแกรมประกอบคำอธิบาย)','เหตุใดต้องต่อ R2 อนุกรมกับ LED']
+};
+const SEC=[['info','ข้อมูลผู้เรียน'],['e1','ทดลอง 1'],['e2','ทดลอง 2'],['e3','ทดลอง 3'],['e4','ทดลอง 4'],['e5','ทดลอง 5']];
+const FULL={e1:15,e2:10,e3:30,e4:25,e5:20};
+/* ===== สถานะ ===== */
+const LS='lab1:'+CONFIG.FORM_ID;
+let D={};try{D=JSON.parse(localStorage.getItem(LS)||'{}')}catch(e){}
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const v=k=>D[k]??'';
+const sel=(k,o,ph='เลือก')=>`<select data-k="${k}" aria-label="${esc(k)}"><option value="">${ph}</option>${o.map(x=>`<option${v(k)===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+const num=(k)=>`<input data-k="${k}" type="number" step="any" inputmode="decimal" value="${esc(v(k))}">`;
+const ta=(k)=>`<textarea data-k="${k}" aria-label="คำตอบ">${esc(v(k))}</textarea>`;
+const qs=(e)=>Q[e].map((t,i)=>`<div class="q">${i+1}. ${esc(t)}</div>${ta(e+'q'+i)}`).join('');
+const LED=['สว่าง','หรี่','ดับ'],HL=['H','L'],LG=['0','1'];
+/* ===== วาดฟอร์ม ===== */
+const PATHS={a:'M8 6h24l-4 4H12z',b:'M34 8l3 3v20l-4 3-3-3V12z',c:'M34 46l3 3v20l-3 4-4-4V50z',d:'M8 76h24l-4-4H12z',e:'M6 46l4 4v20l-3 4-3-3V49z',f:'M6 8l4 4v20l-4 3-3-3V11z',g:'M10 38l4-4h12l4 4-4 4H14z'};
+function dg(i){const b=v('e4d'+i).padEnd(7,'0');
+ return `<div class="dg"><div class="n">${i}</div><svg viewBox="0 0 40 84" role="group" aria-label="เซเว่นเซกเมนต์เลข ${i}">${[...SEG].map((s,j)=>`<path class="${b[j]==='1'?'on':''}" data-d="${i}" data-s="${j}" d="${PATHS[s]}"><title>${s}</title></path>`).join('')}</svg>
+ <div class="bits" id="b${i}">${b}</div><select data-k="e4m${i}" aria-label="ภาพตรงกับเลข ${i} หรือไม่"><option value="">ตรงไหม</option>${['ตรง','ไม่ตรง'].map(x=>`<option${v('e4m'+i)===x?' selected':''}>${x}</option>`).join('')}</select></div>`}
+function render(){
+$('#nav').innerHTML=SEC.map(s=>`<a href="#${s[0]}" data-n="${s[0]}">${s[1]}</a>`).join('');
+$('#form').innerHTML=`
+<section id="info"><h2>ข้อมูลผู้เรียน</h2><div class="grid">
+<div><label for="sid">รหัสนักเรียน *</label><input id="sid" data-k="sid" value="${esc(v('sid'))}" autocomplete="off"></div>
+<div><label for="nm">ชื่อ-สกุล *</label><input id="nm" data-k="name" value="${esc(v('name'))}" autocomplete="name"></div>
+<div><label for="cl">ชั้น/ห้อง</label><input id="cl" data-k="cls" value="${esc(v('cls'))}"></div>
+<div><label for="no">เลขที่</label><input id="no" data-k="no" inputmode="numeric" value="${esc(v('no'))}"></div></div>
+<p class="hint">ใช้รหัสนักเรียนเดิมทุกครั้งที่ส่ง ถ้าส่งซ้ำ ครูจะเห็นเฉพาะฉบับล่าสุด</p></section>
 
-        <div id="login-screen" class="screen">
-            <h2 class="text-neon-pink" style="margin-bottom: 20px;">USER // AUTHENTICATION</h2>
-            <p style="margin-bottom: 10px; color: #ccc;">กรุณากรอกชื่อ-นามสกุล ก่อนทำข้อสอบ</p>
-            <input type="text" id="studentName" placeholder="ระบุ ชื่อ-นามสกุล ของคุณที่นี่..." autocomplete="off">
-            
-            <div style="display: flex; gap: 10px; flex-direction: column;">
-                <button class="btn-pink" onclick="startExam()">เริ่มทำข้อสอบ (START EXAM)</button>
-                <button style="border-color: rgba(255,255,255,0.3); color: #ccc;" onclick="showScreen('intro-screen')"><< ย้อนกลับ (BACK)</button>
-            </div>
-        </div>
+<section id="e1"><h2>การทดลองที่ 1 สวิตช์กับ LED: ลอจิก 1 และ 0<small>15 คะแนน</small></h2>
+<p class="hint">LED (สว่าง/หรี่/ดับ) · สภาวะของ Q (H/L) · ลอจิกของ Q</p>
+<div class="tw"><table><tr><th>สถานะของ S1</th><th>LED</th><th>สภาวะของ Q</th><th>ลอจิกของ Q</th></tr>
+${E1.map((r,i)=>`<tr><td>${r}</td><td>${sel('e1r'+i+'a',LED)}</td><td>${sel('e1r'+i+'b',HL)}</td><td>${sel('e1r'+i+'c',LG)}</td></tr>`).join('')}</table></div>
+<h3>คำถามท้ายการทดลอง</h3>${qs('e1')}</section>
 
-        <div id="exam-screen" class="screen">
-            <div id="timer">00:00</div>
-            <h3 class="text-neon-blue" id="question-progress" style="text-align: left; margin-bottom: 10px;">Q: 1/40</h3>
-            
-            <div class="question-box" id="question-text"></div>
-            
-            <ul class="options-list" id="options-container"></ul>
+<section id="e2"><h2>การทดลองที่ 2 ดิจิตอลเทียบกับอนาล็อก<small>10 คะแนน</small></h2>
+<div class="tw"><table><tr><th>วงจร</th><th>เงื่อนไข</th><th>แรงดัน Q (V)</th><th>ความสว่าง</th></tr>
+${E2.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${num('e2r'+i+'a')}</td><td>${sel('e2r'+i+'b',LED)}</td></tr>`).join('')}</table></div>
+<h3>คำถามท้ายการทดลอง</h3>${qs('e2')}</section>
 
-            <div style="display: flex; gap: 10px; margin-top: 20px;">
-                <button id="btn-next" onclick="nextQuestion()">ข้อถัดไป (NEXT)</button>
-                <button id="btn-submit" class="btn-pink" style="display: none;" onclick="submitExam()">ส่งคำตอบ (SUBMIT)</button>
-            </div>
-        </div>
+<section id="e3"><h2>การทดลองที่ 3 ลอจิกเกตพื้นฐานและตารางค่าความจริง<small>30 คะแนน</small></h2>
+<p class="hint">ลอจิก 1 = LED สว่าง, ลอจิก 0 = LED ดับ</p>
+<div class="tw"><table><tr><th>A B</th>${GATES.map(g=>`<th>${g[1]}</th>`).join('')}</tr>
+${AB.map((r,i)=>`<tr><td>${r}</td>${GATES.map(g=>`<td>${sel('e3'+g[0]+i,LG,'–')}</td>`).join('')}</tr>`).join('')}</table></div>
+<div class="tw" style="max-width:280px;margin-top:10px"><table style="min-width:0"><tr><th>A</th><th>น็อต (Q)</th></tr>
+${[0,1].map(i=>`<tr><td>${i}</td><td>${sel('e3not'+i,LG,'–')}</td></tr>`).join('')}</table></div>
+<h3>คำถามท้ายการทดลอง</h3>${qs('e3')}</section>
 
-        <div id="result-screen" class="screen">
-            <h1 class="text-neon-blue">EXAM // COMPLETE</h1>
-            <div id="score-display" style="font-size: 2rem; text-align: center; margin: 20px 0; line-height: 1.5; text-shadow: 0 0 15px var(--neon-blue);"></div>
-            
-            <div id="saving-status" style="text-align: center;">
-                <div class="loader"></div>
-                <p class="text-neon-pink">กำลังอัปโหลดข้อมูลเข้าสู่ระบบ...</p>
-            </div>
-            
-            <div id="success-message" style="display: none; text-align: center; color: #0f0;">
-                <p>บันทึกข้อมูลเสร็จสมบูรณ์ ขอบคุณที่เข้าร่วมการทดสอบ</p>
-            </div>
-            <div id="error-message" style="display: none; text-align: center; color: #f00;">
-                <p>เกิดข้อผิดพลาดในการบันทึกข้อมูล โปรดแจ้งผู้คุมสอบ</p>
-            </div>
-        </div>
+<section id="e4"><h2>การทดลองที่ 4 เซเว่นเซกเมนต์แสดงเลข 0–9<small>25 คะแนน</small></h2>
+<h3>ตอนที่ ก คอมมอนแคโทด</h3><p class="hint">กดที่เซกเมนต์ในรูปเพื่อเลือกส่วนที่สว่าง (ลอจิก 1) ลำดับบิตคือ a b c d e f g แล้วเลือกว่าภาพตรงกับเลขหรือไม่</p>
+<div class="seg">${DIG.map((_,i)=>dg(i)).join('')}</div>
+<h3>ตอนที่ ข คอมมอนแอโนด</h3><p class="hint">พิมพ์ลอจิกที่ขา a–g เรียงจาก a ถึง g เป็นเลข 0 และ 1 รวม 7 หลัก</p>
+<div class="tw"><table style="min-width:0;max-width:420px"><tr><th>ตัวเลข</th><th>ลอจิกที่ขา a–g</th></tr>
+${[2,5].map(n=>`<tr><td>${n}</td><td><input data-k="e4a${n}" maxlength="7" pattern="[01]{7}" inputmode="numeric" placeholder="เช่น 0000000" value="${esc(v('e4a'+n))}"></td></tr>`).join('')}</table></div>
+<h3>คำถามท้ายการทดลอง</h3>${qs('e4')}</section>
 
-    </div>
-
-    <script>
-        /* ============================
-           JAVASCRIPT LOGIC
-           ============================ */
-
-        // URL GAS ของคุณ
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbysAIgOj_Ypv602_seaorN6IUQOKbFSwh1Iq_gR00XoYcsJZrDynSqiqSJcGR9J-GyW/exec";
-
-        const rawQuestions = [
-            { q: "ข้อใดคือความหมายที่ถูกต้องที่สุดของคำว่า \"อินเตอร์เฟซ\" (Interface) ในงานอิเล็กทรอนิกส์และคอมพิวเตอร์", options: ["อุปกรณ์ที่ใช้สำหรับเพิ่มความเร็วของหน่วยประมวลผลกลาง", "สื่อหรือช่องทางที่ใช้เชื่อมต่อและแลกเปลี่ยนข้อมูลระหว่างระบบหรืออุปกรณ์ตั้งแต่สองระบบขึ้นไป", "ระบบจัดเก็บข้อมูลสำรองที่มีความจุสูงในคอมพิวเตอร์", "โปรแกรมสำหรับป้องกันไวรัสและภัยคุกคามทางอินเทอร์เน็ต"], ans: 1 },
-            { q: "พอร์ตสื่อสารมาตรฐานใดในคอมพิวเตอร์ที่นิยมใช้เชื่อมต่อกับอุปกรณ์ต่อพ่วงทั่วไป เช่น เมาส์ และคีย์บอร์ด ในปัจจุบันมากที่สุด", options: ["Parallel Port", "Serial Port แบบ RS-232", "USB (Universal Serial Bus)", "VGA Port"], ans: 2 },
-            { q: "ข้อดีหลักของการรับส่งข้อมูลแบบอนุกรม (Serial Communication) เมื่อเทียบกับการรับส่งข้อมูลแบบขนาน (Parallel Communication) คือข้อใด", options: ["ความเร็วในการส่งข้อมูลสูงกว่าในทุกระยะทาง", "ใช้จำนวนสายสัญญาณน้อยกว่า ทำให้สามารถส่งข้อมูลในระยะทางไกลได้ดีโดยไม่เกิดปัญหาความเพี้ยนของสัญญาณจากเวลาหน่วง", "อุปกรณ์รับส่งข้อมูลมีราคาแพงกว่าและซับซ้อนน้อยกว่า", "สามารถส่งข้อมูลทุกบิตพร้อมกันในเวลาเดียวกันได้ทันที"], ans: 1 },
-            { q: "โปรโตคอล I2C (Inter-Integrated Circuit) ใช้สายสัญญาณพื้นฐานกี่เส้นในการสื่อสารข้อมูลระหว่างอุปกรณ์", options: ["1 เส้น", "2 เส้น (SDA และ SCL)", "4 เส้น (Tx, Rx, Vcc, GND)", "8 เส้นขนาน"], ans: 1 },
-            { q: "ในการสื่อสารข้อมูลแบบอนุกรมผ่านโปรโตคอล SPI (Serial Peripheral Interface) สายสัญญาณที่มีชื่อว่า SCLK ทำหน้าที่อะไร", options: ["ส่งข้อมูลขาเข้า (Master In Slave Out)", "ส่งข้อมูลขาออก (Master Out Slave In)", "ส่งสัญญาณนาฬิกา (Clock) เพื่อซิงโครไนซ์จังหวะการรับส่งข้อมูล", "เลือกอุปกรณ์ไอซีปลายทาง (Chip Select / Slave Select)"], ans: 2 },
-            { q: "การสื่อสารแบบ UART (Universal Asynchronous Receiver-Transmitter) จัดเป็นการสื่อสารข้อมูลแบบใด", options: ["การสื่อสารแบบซิงโครไนซ์ (Synchronous)", "การสื่อสารแบบอะซิงโครไนซ์ (Asynchronous) โดยไม่ต้องใช้สายสัญญาณนาฬิกาเชื่อมต่อร่วมกัน", "การสื่อสารแบบขนานความเร็วสูง", "การสื่อสารผ่านคลื่นวิทยุไร้สายระยะไกล"], ans: 1 },
-            { q: "มาตรฐานการสื่อสารอนุกรมระยะไกล RS-485 มีจุดเด่นสำคัญกว่า RS-232 ในข้อใด", options: ["ใช้อุปกรณ์แปลงสัญญาณราคาถูกกว่ามาก", "รองรับการเชื่อมต่อแบบหลายอุปกรณ์ (Multi-drop) บนสายเส้นเดียวกันและส่งระยะทางได้ไกลขึ้น", "มีความเร็วในการส่งข้อมูลสูงกว่า USB 3.0 หลายเท่า", "ไม่ต้องใช้ไฟเลี้ยงวงจรในการทำงาน"], ans: 1 },
-            { q: "ไมโครคอนโทรลเลอร์ (Microcontroller) ทำหน้าที่หลักอย่างไรในระบบอินเตอร์เฟซควบคุมอุปกรณ์", options: ["เป็นแหล่งจ่ายไฟกระแสตรงแรงดันสูงให้กับระบบ", "ทำหน้าที่ประมวลผลข้อมูล แปลงสัญญาณ และควบคุมการทำงานตามโปรแกรมคำสั่งที่เขียนไว้", "เป็นอุปกรณ์แสดงผลข้อมูลแบบตัวอักษร", "ทำหน้าที่ตรวจจับอุณหภูมิโดยรอบเท่านั้น"], ans: 1 },
-            { q: "สัญญาณอนาล็อก (Analog Signal) มีลักษณะตามข้อใด", options: ["มีค่าสถานะเพียงสองระดับคือ 0 และ 1", "เป็นสัญญาณต่อเนื่องที่มีค่าเปลี่ยนแปลงไปตามเวลาอย่างราบเรียบ", "เป็นสัญญาณดิจิทัลที่ถูกแปลงเป็นรหัสฐานสอง", "ไม่มีความเกี่ยวข้องกับปริมาณทางกายภาพ"], ans: 1 },
-            { q: "วงจร ADC (Analog-to-Digital Converter) ทำหน้าที่อะไรในระบบอินเตอร์เฟซเซนเซอร์", options: ["แปลงสัญญาณดิจิทัลให้เป็นสัญญาณอนาล็อกเพื่อขับมอเตอร์", "แปลงสัญญาณไฟฟ้าแบบอนุกรมให้เป็นสัญญาณขนาน", "แปลงสัญญาณไฟฟ้าแบบอนาล็อกให้เป็นข้อมูลตัวเลขแบบดิจิทัลที่ไมโครคอนโทรลเลอร์นำไปประมวลผลต่อได้", "ขยายสัญญาณแรงดันไฟฟ้าให้มีขนาดสูงขึ้น"], ans: 2 },
-            { q: "หากสัญญาณอนาล็อกขาเข้ามีค่าแรงดันอยู่ระหว่าง 0 ถึง 5 โวลต์ และใช้ ADC ขนาด 10 บิต ค่าความละเอียด (Resolution) ทางทฤษฎีจะมีค่าเท่ากับกี่ระดับ", options: ["มูลค่า 256 ระดับ", "มูลค่า 512 ระดับ", "มูลค่า 1,024 ระดับ", "มูลค่า 4,096 ระดับ"], ans: 2 },
-            { q: "วงจร DAC (Digital-to-Analog Converter) ทำหน้าที่ตรงกันข้ามกับข้อใด", options: ["ADC (Analog-to-Digital Converter)", "PWM (Pulse Width Modulation)", "GPIO (General Purpose Input/Output)", "UART Interface"], ans: 0 },
-            { q: "เทคนิค PWM (Pulse Width Modulation) มักถูกนำมาประยุกต์ใช้อย่างแพร่หลายในงานอินเตอร์เฟซเพื่อวัตถุประสงค์ใด", options: ["แปลงความถี่สัญญาณวิทยุ", "ควบคุมความเร็วรอบของมอเตอร์กระแสตรง หรือหรี่ความสว่างของหลอด LED", "แปลงสัญญาณอนุกรมเป็นขนาน", "ตรวจจับอุณหภูมิห้อง"], ans: 1 },
-            { q: "ค่า Duty Cycle ของสัญญาณ PWM ที่มีคาบเวลา (Period) ทั้งหมด 10 มิลลิวินาที โดยช่วงสัญญาณเป็น HIGH เท่ากับ 4 มิลลิวินาที มีค่าเท่ากับกี่เปอร์เซ็นต์", options: ["20%", "40%", "50%", "80%"], ans: 1 },
-            { q: "โมดูลรีเลย์ (Relay Module) ที่ใช้เชื่อมต่อระหว่างไมโครคอนโทรลเลอร์ไฟต่ำ (เช่น 5V) กับเครื่องใช้ไฟฟ้าแรงดันสูง (เช่น 220V AC) ทำหน้าที่หลักตามข้อใด", options: ["แปลงความถี่ไฟฟ้ากระแสสลับ", "ทำหน้าที่เป็นสวิตช์อิเล็กทรอนิกส์ตัดต่อวงจรและช่วยแยกกัลวานิค (Galvanic Isolation) เพื่อความปลอดภัย", "เพิ่มแรงดันไฟฟ้าในวงจรไมโครคอนโทรลเลอร์ให้สูงขึ้น", "ลดสัญญาณรบกวนแม่เหล็กไฟฟ้าในอากาศ"], ans: 1 },
-            { q: "การเชื่อมต่อจอแสดงผลแบบ LCD 16x2 แบบขนานทั่วไป มักต้องใช้สายสัญญาณควบคุมข้อมูลจำนวนกี่เส้นเป็นอย่างน้อย (เมื่อต่อแบบ 4-bit mode รวมสายควบคุม)", options: ["2 เส้น", "4 เส้น", "6 เส้น", "16 เส้น"], ans: 2 },
-            { q: "โปรโตคอลการสื่อสารอนุกรมแบบใดที่นิยมใช้เชื่อมต่อระหว่างการ์ดจอหรืออุปกรณ์ความเร็วสูงภายในคอมพิวเตอร์แบบจุดต่อจุด (Point-to-Point)", options: ["I2C", "SPI", "PCI Express (PCIe)", "1-Wire"], ans: 2 },
-            { q: "พอร์ตแลนหรืออีเทอร์เน็ต (Ethernet Port / RJ45) จัดเป็นอินเตอร์เฟซสำหรับการสื่อสารข้อมูลรูปแบบใด", options: ["การสื่อสารข้อมูลอนุกรมความเร็วสูงผ่านเครือข่ายคอมพิวเตอร์ (Network Interface)", "การสื่อสารข้อมูลอนาล็อกเสียงพูด", "การสื่อสารแบบขนานระยะใกล้ภายในแผงวงจรหลัก", "การเชื่อมต่ออุปกรณ์จัดเก็บข้อมูลสำรองภายนอก"], ans: 0 },
-            { q: "การเชื่อมต่อไร้สายระยะสั้น (Short-range Wireless) บลูทูธ (Bluetooth) ใช้คลื่นความถี่วิทยุย่านใดในการสื่อสาร", options: ["ย่านความถี่ 2.4 GHz", "ย่านความถี่ 50 MHz", "ย่านความถี่อินฟราเรด", "ย่านความถี่วิทยุ AM"], ans: 0 },
-            { q: "เทคโนโลยีการสื่อสารไร้สาย Wi-Fi (IEEE 802.11) ทำหน้าที่หลักในระบบอินเตอร์เฟซยุคใหม่เพื่อสิ่งใด", options: ["เชื่อมต่ออุปกรณ์เข้าสู่ระบบเครือข่ายอินเทอร์เน็ตและรับส่งข้อมูลไร้สายความเร็วสูง", "ชาร์จแบตเตอรี่ให้อุปกรณ์เคลื่อนที่แบบไร้สาย", "ตรวจจับตำแหน่งพิกัดทางภูมิศาสตร์ของวัตถุ", "ควบคุมการเปิดปิดรีเลย์ระยะใกล้ผ่านสนามแม่เหล็ก"], ans: 0 },
-            { q: "เซนเซอร์วัดอุณหภูมิและความชื้นแบบดิจิทัลรุ่นยอดนิยม เช่น DHT11 หรือ DHT22 ใช้รูปแบบอินเตอร์เฟซการสื่อสารข้อมูลแบบใดกับไมโครคอนโทรลเลอร์", options: ["อนุกรมแบบสายเดี่ยวเฉพาะตัว (Custom Single-wire 2-way protocol)", "ขนาน 8 บิต", "อนาล็อกแบบแรงดันตรง", "อินเตอร์เฟซผ่านพอร์ตขนานแบบปรินต์เตอร์"], ans: 0 },
-            { q: "การแปลงระดับสัญญาณแรงดันไฟฟ้า (Logic Level Converter) มีความจำเป็นในกรณีใดเมื่อออกแบบวงจรอิเล็กทรอนิกส์", options: ["เมื่อต้องการเพิ่มความสว่างของหลอดไฟ LED", "เมื่อต้องการเชื่อมต่ออุปกรณ์ที่ใช้ไฟเลี้ยงระดับ 3.3V เข้ากับอุปกรณ์ที่ใช้ไฟเลี้ยงระดับ 5V", "เมื่อต้องการลดสัญญาณรบกวนจากสายไฟ AC", "เมื่อต้องการเปลี่ยนสัญญาณอนาล็อกเป็นดิจิทัล"], ans: 1 },
-            { q: "ออปโตคัปเปลอร์ (Optocoupler หรือ Opto-isolator) ใช้อุปกรณ์ใดเป็นสื่อกลางในการส่งผ่านสัญญาณไฟฟ้าระหว่างวงจรขาเข้าและขาออก", options: ["สนามแม่เหล็กไฟฟ้าจากขดลวดทองแดง", "แสง (แสงอินฟราเรดจาก LED และตัวรับแสงโฟโตทรานซิสเตอร์)", "คลื่นความถี่วิทยุความเร็วสูง", "ความร้อนจากการเผาไหม้สารกึ่งตัวนำ"], ans: 1 },
-            { q: "พอร์ต HDMI (High-Definition Multimedia Interface) ทำหน้าที่ส่งผ่านสัญญาณประเภทใดพร้อมกันในสายเส้นเดียว", options: ["สัญญาณภาพวีดีโอดิจิทัลและความละเอียดสูงร่วมกับสัญญาณเสียงดิจิทัล", "สัญญาณภาพอนาล็อกแบบเก่าและเสียงโมโน", "เฉพาะข้อมูลอินเทอร์เน็ตความเร็วสูงเท่านั้น", "สัญญาณควบคุมมอเตอร์สเต็ปเปอร์"], ans: 0 },
-            { q: "การเชื่อมต่ออุปกรณ์แบบ Plug and Play ในระบบคอมพิวเตอร์และอินเตอร์เฟซหมายถึงข้อใด", options: ["ผู้ใช้ต้องเขียนโปรแกรมไดรเวอร์เองทุกครั้งที่เชื่อมอุปกรณ์ใหม่", "ระบบปฏิบัติการสามารถตรวจพบและติดตั้งค่าใช้งานอุปกรณ์ต่อพ่วงได้โดยอัตโนมัติทันทีที่เชื่อมต่อ", "ต้องทำการรีสตาร์ทเครื่องคอมพิวเตอร์ทุกครั้งที่เสียบสายอุปกรณ์", "อุปกรณ์จะสามารถทำงานได้เฉพาะเมื่อไม่มีการจ่ายไฟเลี้ยง"], ans: 1 },
-            { q: "ข้อใดคือหน้าที่ของตัวต้านทานแบบ Pull-up Resistor ในขาพอร์ตอินพุตของไมโครคอนโทรลเลอร์", options: ["ดึงระดับแรงดันที่ขาอินพุตให้มีค่าเป็นลอจิก \"0\" เสมอเมื่อสวิตช์เปิด", "ดึงระดับแรงดันที่ขาอินพุตให้มีค่าเป็นลอจิก \"1\" (High) อย่างแน่นอน เพื่อป้องกันไม่ให้เกิดสภาวะสัญญาณลอย (Floating State)", "ช่วยลดทอนกระแสไฟฟ้าที่ไหลเข้าสู่ไมโครคอนโทรลเลอร์ไม่ให้ชิปไหม้", "ทำหน้าที่กรองสัญญาณความถี่สูงจากคลื่นวิทยุ"], ans: 1 },
-            { q: "หากต้องการเชื่อมต่อบอร์ดไมโครคอนโทรลเลอร์เข้ากับคอมพิวเตอร์เพื่ออัปโหลดโค้ดโปรแกรมผ่านพอร์ต USB แต่ชิปไมโครคอนโทรลเลอร์รองรับเฉพาะพอร์ต Serial แบบ UART จะต้องใช้อุปกรณ์ใดช่วยแปลงสัญญาณ", options: ["อุปกรณ์แปลงระดับสัญญาณ USB-to-Serial (เช่น ชิป CH340 หรือ CP2102)", "วงจรกรองกระแสไฟสลับเป็นกระแสตรง", "วงจรขยายสัญญาณเสียง", "ตัวเก็บประจุแบบเซรามิก"], ans: 0 },
-            { q: "โปรโตคอลการสื่อสารอนุกรมแบบใดที่ใช้สายสัญญาณเพียงเส้นเดียว (ไม่รวมสายกราวด์) และสามารถเชื่อมต่ออุปกรณ์หลายตัวรับส่งข้อมูลแบบบิดา-บุตรบนสายเส้นเดียวกันได้ (เช่น อุปกรณ์วัดอุณหภูมิ DS18B20)", options: ["I2C", "SPI", "1-Wire", "RS-232"], ans: 2 },
-            { q: "ในระบบบัสสื่อสารข้อมูลแบบ CAN Bus (Controller Area Network) ที่นิยมใช้ในอุตสาหกรรมและรถยนต์ อาศัยหลักการส่งสัญญาณแบบใดเพื่อความทนทานต่อสัญญาณรบกวน", options: ["ส่งสัญญาณแบบแรงดันเดี่ยวอ้างอิงกราวด์", "ส่งสัญญาณแบบผลต่างแรงดันบนสายคู่บิดเกลียว (Differential Signaling)", "ส่งสัญญาณผ่านแสงไฟเบอร์ออพติกความเร็วสูง", "ส่งสัญญาณด้วยการแปลงเป็นคลื่นวิทยุ FM"], ans: 1 },
-            { q: "ตัวเข้ารหัสสัญญาณหมุน (Rotary Encoder) ที่เชื่อมต่อกับไมโครคอนโทรลเลอร์ ส่งสัญญาณพัลส์ออกมา 2 ช่อง (Channel A และ B) มีประโยชน์หลักอย่างไรในการอินเตอร์เฟซ", options: ["ช่วยตรวจจับทั้งความเร็ว ตำแหน่ง และทิศทางการหมุนว่าหมุนไปทางซ้ายหรือขวา", "ช่วยเพิ่มแรงดันไฟฟ้าให้สูงขึ้นเท่าตัว", "ทำหน้าที่เป็นแหล่งจ่ายไฟสำรอง", "แปลงสัญญาณดิจิทัลเป็นเสียงเตือน"], ans: 0 },
-            { q: "ในการออกแบบวงจรพิมพ์ (PCB) สำหรับเชื่อมต่ออินเตอร์เฟซความถี่สูง การเดินลายวงจรประเภท Differential Pair จะต้องคำนึงถึงสิ่งใดมากที่สุด", options: ["ความกว้างของเส้นทองแดงต้องใหญ่ที่สุดเท่าที่จะทำได้", "ความยาวและระยะห่างระหว่างเส้นคู่สัญญาณทั้งสองเส้นต้องเท่ากันสม่ำเสมอเพื่อควบคุมค่าอิมพีแดนซ์", "ต้องเดินเส้นทองแดงให้วนเป็นวงกลมเพื่อเก็บสนามแม่เหล็ก", "ต้องเคลือบผิวทองแดงด้วยตะกั่วหนาๆ"], ans: 1 },
-            { q: "ตัวแปลงสัญญาณอนาล็อกเป็นดิจิทัล (ADC) แบบ Successive Approximation Register (SAR) มีจุดเด่นด้านใด", options: ["มีความเร็วในการแปลงสัญญาณสูงและมีความละเอียดปานกลางถึงสูง นิยมใช้ทั่วไป", "มีความเร็วในการแปลงต่ำมากแต่ราคาถูกที่สุด", "สามารถแปลงสัญญาณอนาล็อกต่อเนื่องได้โดยไม่ต้องใช้สัญญาณนาฬิกา", "เหมาะสำหรับการส่งข้อมูลระยะไกลผ่านดาวเทียมเท่านั้น"], ans: 0 },
-            { q: "คำว่า \"Baud Rate\" ในการสื่อสารข้อมูลแบบอนุกรม หมายถึงข้อใด", options: ["ปริมาณข้อมูลรวมทั้งหมดที่ส่งได้ในหนึ่งวัน", "จำนวนครั้งของการเปลี่ยนแปลงสถานะสัญญาณหรือความเร็วในการส่งสัญญาณต่อวินาที", "ระยะทางสูงสุดที่สัญญาณสามารถส่งไปถึง", "แรงดันไฟฟ้าสูงสุดที่ใช้ในระบบสื่อสาร"], ans: 1 },
-            { q: "หากอุปกรณ์ส่งข้อมูลตั้งค่า Baud Rate ไว้ที่ 9600 แต่ฝั่งรับตั้งค่าไว้ที่ 115200 จะเกิดผลอย่างไรในการสื่อสาร", options: ["ข้อมูลจะถูกส่งเร็วกว่าปกติ 10 เท่าโดยไม่มีข้อผิดพลาด", "ข้อมูลที่ได้รับจะอ่านไม่รู้เรื่อง (Garbled Data) หรือเกิดความผิดพลาดในการรับส่งข้อมูล", "คอมพิวเตอร์จะเกิดอาการจอฟ้าทันที", "อุปกรณ์ทั้งสองตัวจะรีเซ็ตตัวเองโดยอัตโนมัติ"], ans: 1 },
-            { q: "ระบบอินเตอร์เฟซแบบสัมผัส (Touch Screen) แบบคาปาซิทีฟ (Capacitive Touch) อาศัยหลักการใดในการตรวจจับตำแหน่งการสัมผัส", options: ["การกดทับทางกลทำให้ฟิล์มสองชั้นแตะกัน", "การเปลี่ยนแปลงสนามไฟฟ้าและความจุไฟฟ้าเมื่อนิ้วมือมนุษย์เข้าไปสัมผัสกระจกหน้าจอ", "การสะท้อนของคลื่นเสียงความถี่สูงบนผิวจอ", "การตัดกันของลำแสงอินฟราเรดแนวตั้งและแนวนอน"], ans: 1 },
-            { q: "พอร์ตเชื่อมต่อมาตรฐานใดที่ใช้สำหรับการ์ดจอแสดงผลรุ่นใหม่บนเมนบอร์ดคอมพิวเตอร์ในปัจจุบันเพื่อส่งข้อมูลภาพความเร็วสูง", options: ["PCI Express x16 Slot", "Parallel Port", "PS/2 Port", "COM Port"], ans: 0 },
-            { q: "การเชื่อมต่ออุปกรณ์เซนเซอร์อุตสาหกรรมเข้ากับระบบควบคุมด้วยสัญญาณมาตรฐาน 4-20 mA มีข้อดีเหนือกว่าระบบ 0-10 V ในข้อใด", options: ["ไม่ต้องใช้แหล่งจ่ายไฟภายนอกเลย", "สัญญาณไม่ค่อยถูกรบกวนจากสัญญาณไฟฟ้าภายนอก และสามารถตรวจสอบสายขาด (Broken Wire Detection) ได้ง่ายเมื่อกระแสลดลงต่ำกว่า 4 mA", "อุปกรณ์ราคาถูกกว่าและติดตั้งง่ายกว่ามาก", "สามารถส่งข้อมูลได้รวดเร็วกว่าแสง"], ans: 1 },
-            { q: "ในระบบบัส I2C ขาอุปกรณ์ที่มีชื่อว่า SCL และ SDA ย่อมาจากคำว่าอะไรตามลำดับ", options: ["Serial Clock / Serial Data", "System Control / Signal Data", "Serial Communication Link / System Device Address", "Source Clock / Source Data"], ans: 0 },
-            { q: "เหตุผลข้อใดสำคัญที่สุดที่ทำให้การออกแบบระบบอินเตอร์เฟซต้องคำนึงถึงมาตรฐาน (Standards) ทางวิศวกรรม", options: ["เพื่อให้ชิ้นงานมีน้ำหนักมากและดูแข็งแรง", "ทำให้อุปกรณ์จากต่างผู้ผลิตสามารถนำมาเชื่อมต่อและทำงานร่วมกันได้อย่างถูกต้องเข้ากันได้", "เพื่อให้ต้นทุนการผลิตมีราคาสูงขึ้น", "ป้องกันไม่ให้บุคคลทั่วไปสามารถซ่อมแซมอุปกรณ์ได้"], ans: 1 },
-            { q: "ข้อใดคือหน้าที่หลักของขาพอร์ตแบบ External Interrupt ในไมโครคอนโทรลเลอร์เมื่อใช้งานร่วมกับอินเตอร์เฟซอุปกรณ์ภายนอก", options: ["แปลงสัญญาณอนาล็อกให้เป็นดิจิทัลทันที", "รับสัญญาณเหตุการณ์เร่งด่วนจากภายนอกเพื่อหยุดโปรแกรมหลักชั่วคราวแล้วมาจัดการทันที", "เพิ่มแรงดันไฟฟ้าของสัญญาณอินพุตให้สูงขึ้น", "แปลงข้อมูลอนุกรมเป็นข้อมูลขนาน"], ans: 1 }
-        ];
-
-        let questions = [];
-        let currentQuestion = 0;
-        let score = 0;
-        let userAnswers = [];
-        let studentName = "";
-        
-        let isExamActive = false;
-        let cheatDeductions = 0;
-        let cheatCooldown = false;
-
-        let timeRemaining = 60 * 60;
-        let timerInterval;
-
-        function shuffleArray(array) {
-            for (let i = array.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [array[i], array[j]] = [array[j], array[i]];
-            }
-            return array;
-        }
-
-        function prepareExamQuestions() {
-            let prepared = JSON.parse(JSON.stringify(rawQuestions));
-            prepared.forEach(q => {
-                let optionsWithFlag = q.options.map((optText, index) => ({
-                    text: optText,
-                    isCorrect: index === q.ans
-                }));
-                shuffleArray(optionsWithFlag);
-                q.options = optionsWithFlag.map(item => item.text);
-                q.ans = optionsWithFlag.findIndex(item => item.isCorrect);
-            });
-            shuffleArray(prepared);
-            return prepared;
-        }
-
-        function showScreen(screenId) {
-            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-            document.getElementById(screenId).classList.add('active');
-        }
-
-        // ==========================================
-        // ฟังก์ชันดึงคะแนนผ่าน SCRIPT_URL ที่มีอยู่แล้ว
-        // ==========================================
-        function fetchAndShowScores() {
-            showScreen('scores-screen');
-            document.getElementById('scores-loading').style.display = 'block';
-            document.getElementById('scores-content').style.display = 'none';
-            document.getElementById('scores-table-body').innerHTML = '';
-
-            // ดึงข้อมูลด้วยวิธี GET request จาก Web App URL ที่คุณผูกไว้
-            fetch(SCRIPT_URL)
-            .then(response => response.json())
-            .then(data => {
-                document.getElementById('scores-loading').style.display = 'none';
-                document.getElementById('scores-content').style.display = 'block';
-                const tbody = document.getElementById('scores-table-body');
-                
-                // ตรวจสอบข้อมูลที่ได้รับ (สมมติว่า GAS ส่งกลับมาเป็น data.data ที่เป็น Array)
-                if(data && data.data && data.data.length > 0) {
-                    data.data.forEach((row, index) => {
-                        const tr = document.createElement('tr');
-                        tr.innerHTML = `
-                            <td>${index + 1}</td>
-                            <td>${row.name || 'ไม่ระบุชื่อ'}</td>
-                            <td class="text-neon-pink" style="font-weight:bold;">${row.score !== undefined ? row.score : '-'} / 40</td>
-                        `;
-                        tbody.appendChild(tr);
-                    });
-                } else {
-                    // กรณีไม่มีข้อมูล หรือโค้ด GAS ยังไม่ได้เขียนส่วนการอ่านค่ากลับมา
-                    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">ยังไม่มีข้อมูลผู้เข้าสอบในระบบ หรือรอการตั้งค่าฝั่ง GAS (ฟังก์ชัน doGet)</td></tr>';
-                }
-            })
-            .catch(error => {
-                document.getElementById('scores-loading').style.display = 'none';
-                document.getElementById('scores-content').style.display = 'block';
-                document.getElementById('scores-table-body').innerHTML = `
-                    <tr>
-                        <td colspan="3" style="text-align:center; color:#ff4444;">
-                            ไม่สามารถดึงข้อมูลได้<br>
-                            <span style="font-size:0.9rem;">(โปรดตรวจสอบว่าฝั่ง GAS มีฟังก์ชัน doGet(e) สำหรับคืนค่า JSON หรือไม่)</span>
-                        </td>
-                    </tr>`;
-                console.error('Error fetching scores:', error);
-            });
-        }
-        // ==========================================
-
-        function startExam() {
-            const nameInput = document.getElementById('studentName').value.trim();
-            if (nameInput === "") {
-                alert("ACCESS DENIED: กรุณากรอกชื่อ-นามสกุล ก่อนเริ่มทำข้อสอบครับ");
-                return;
-            }
-            studentName = nameInput;
-
-            alert("⚠️ กฎกติกาและการป้องกันการทุจริต ⚠️\n\n1. ห้ามออกจากหน้าจอ หรือสลับไปแท็บ/โปรแกรมอื่น\n2. ห้ามคัดลอกข้อความใดๆ\n3. ห้ามบันทึกภาพหน้าจอ (Screen Capture / PrintScreen)\n\n*** หากฝ่าฝืน ระบบจะเตือนและ 'หักคะแนน 1 คะแนน' ต่อการทำผิด 1 ครั้งทันที ***\n\nกด OK เพื่อเริ่มการทดสอบ");
-
-            questions = prepareExamQuestions();
-            userAnswers = new Array(questions.length).fill(null);
-            currentQuestion = 0;
-            cheatDeductions = 0;
-
-            showScreen('exam-screen');
-            loadQuestion(currentQuestion);
-            
-            timerInterval = setInterval(updateTimer, 1000);
-
-            setTimeout(() => {
-                isExamActive = true;
-            }, 1000);
-        }
-
-        // ระบบป้องกันทุจริต
-        function handleCheating(reason) {
-            if (!isExamActive || cheatCooldown) return;
-            cheatCooldown = true;
-            cheatDeductions++;
-            alert(`🚨 ตรวจพบการทุจริต: ${reason}\n\nคุณถูกหัก 1 คะแนน!\n(โดนหักคะแนนสะสมไปแล้ว ${cheatDeductions} คะแนน)`);
-            setTimeout(() => { cheatCooldown = false; }, 1000);
-        }
-
-        document.addEventListener("visibilitychange", () => {
-            if (document.hidden) handleCheating("ออกจากหน้าจอข้อสอบ (เปลี่ยนแท็บ)");
-        });
-
-        window.addEventListener("blur", () => {
-            handleCheating("สลับไปหน้าต่างหรือโปรแกรมอื่น");
-        });
-
-        document.addEventListener("copy", (e) => {
-            handleCheating("พยายามคัดลอกข้อความ");
-            e.preventDefault();
-        });
-
-        document.addEventListener("contextmenu", (e) => {
-            e.preventDefault();
-        });
-
-        window.addEventListener("keyup", (e) => {
-            if (e.key === "PrintScreen") {
-                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText("");
-                handleCheating("พยายามบันทึกภาพหน้าจอ (PrintScreen)");
-            }
-        });
-
-        window.addEventListener("keydown", (e) => {
-            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'c') {
-                handleCheating("พยายามคัดลอกข้อความโดยใช้คีย์ลัด");
-                e.preventDefault();
-            }
-            if (e.key === "PrintScreen") {
-                handleCheating("พยายามบันทึกภาพหน้าจอ (PrintScreen)");
-                e.preventDefault();
-            }
-            if ((e.key === 'S' || e.key === 's' || e.key === '3' || e.key === '4' || e.key === '5') && 
-                (e.shiftKey && (e.metaKey || e.ctrlKey))) {
-                handleCheating("พยายามใช้คีย์ลัดบันทึกภาพหน้าจอ");
-                e.preventDefault();
-            }
-        });
-
-        function updateTimer() {
-            if (timeRemaining <= 0) {
-                clearInterval(timerInterval);
-                submitExam();
-                return;
-            }
-            timeRemaining--;
-            let m = Math.floor(timeRemaining / 60);
-            let s = timeRemaining % 60;
-            document.getElementById('timer').innerText = `TIME: ${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
-        }
-
-        function loadQuestion(index) {
-            const qObj = questions[index];
-            document.getElementById('question-progress').innerText = `Q: ${index + 1}/${questions.length}`;
-            document.getElementById('question-text').innerText = qObj.q;
-            
-            const optionsContainer = document.getElementById('options-container');
-            optionsContainer.innerHTML = '';
-            
-            qObj.options.forEach((opt, i) => {
-                const li = document.createElement('li');
-                li.className = 'option-item';
-                if (userAnswers[index] === i) li.classList.add('selected');
-                
-                li.innerText = opt;
-                li.onclick = () => selectOption(index, i, li);
-                optionsContainer.appendChild(li);
-            });
-
-            if (index === questions.length - 1) {
-                document.getElementById('btn-next').style.display = 'none';
-                document.getElementById('btn-submit').style.display = 'block';
-            } else {
-                document.getElementById('btn-next').style.display = 'block';
-                document.getElementById('btn-submit').style.display = 'none';
-            }
-        }
-
-        function selectOption(qIndex, optIndex, element) {
-            userAnswers[qIndex] = optIndex;
-            const siblings = element.parentElement.children;
-            for (let el of siblings) {
-                el.classList.remove('selected');
-            }
-            element.classList.add('selected');
-        }
-
-        function nextQuestion() {
-            if (userAnswers[currentQuestion] === null) {
-                alert("กรุณาเลือกคำตอบก่อนไปข้อถัดไปครับ");
-                return;
-            }
-            if (currentQuestion < questions.length - 1) {
-                currentQuestion++;
-                loadQuestion(currentQuestion);
-            }
-        }
-
-        function submitExam() {
-            if (userAnswers.includes(null) && timeRemaining > 0) {
-                if (!confirm("คุณยังทำข้อสอบไม่ครบทุกข้อ ต้องการส่งคำตอบเลยหรือไม่?")) return;
-            }
-
-            clearInterval(timerInterval);
-            isExamActive = false;
-            
-            let rawScore = 0;
-            userAnswers.forEach((ans, i) => {
-                if (ans === questions[i].ans) rawScore++;
-            });
-
-            score = rawScore - cheatDeductions;
-            if (score < 0) score = 0;
-
-            showScreen('result-screen');
-            
-            document.getElementById('score-display').innerHTML = `
-                คะแนนสุทธิ: ${score} / ${questions.length}<br>
-                <span style="font-size: 1.2rem; color: var(--neon-pink); display: block; margin-top: 15px;">
-                    (ทำได้ ${rawScore} คะแนน, หักจากการทุจริต ${cheatDeductions} คะแนน)
-                </span>
-            `;
-
-            sendDataToGAS(studentName, score);
-        }
-
-        function sendDataToGAS(name, score) {
-            const payload = JSON.stringify({ name: name, score: score });
-
-            fetch(SCRIPT_URL, {
-                method: 'POST',
-                body: payload
-            })
-            .then(response => response.json())
-            .then(data => {
-                document.getElementById('saving-status').style.display = 'none';
-                if (data.result === 'success') {
-                    document.getElementById('success-message').style.display = 'block';
-                } else {
-                    document.getElementById('error-message').style.display = 'block';
-                }
-            })
-            .catch(error => {
-                document.getElementById('saving-status').style.display = 'none';
-                document.getElementById('error-message').style.display = 'block';
-                console.error('Error:', error);
-            });
-        }
-    </script>
+<section id="e5"><h2>การทดลองที่ 5 ไฟกระพริบ LED 1 ดวงด้วยไอซี 4011B<small>20 คะแนน</small></h2>
+<div class="tw"><table><tr><th>R1</th><th>C1</th><th>จำนวนครั้งที่สว่างใน 30 วินาที</th><th>ความเร็ว</th></tr>
+${E5.map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${num('e5r'+i+'a')}</td><td>${sel('e5r'+i+'b',['เร็ว','ปานกลาง','ช้า'])}</td></tr>`).join('')}</table></div>
+<h3>คำถามท้ายการทดลอง</h3>${qs('e5')}</section>`;
+update();}
+/* ===== ตรวจเฉลยอัตโนมัติ ===== */
+function ck(a,key){return Array.isArray(key)?key.includes(a):a===key}
+function fillCount(d,e){const ks=Object.keys(d).filter(k=>k.startsWith(e)&&String(d[k]).trim()!=='');return ks.length}
+function expect(e){return {e1:12+3,e2:14+2,e3:20+2+4,e4:10+10+2+3,e5:6+4}[e]}
+function grade(d){const g={};
+ let ok=0,t=0;KEY1.forEach((r,i)=>r.forEach((k,j)=>{t++;if(ck(d[`e1r${i}${'abc'[j]}`],k))ok++}));g.e1=[ok,t];
+ ok=0;t=4;const o0=parseFloat(d.e2r0a),o1=parseFloat(d.e2r1a);
+ if(d.e2r0a!==undefined&&d.e2r0a!==''&&Math.abs(o0)<=0.5)ok++;if(d.e2r0b==='ดับ')ok++;
+ if(d.e2r1a!==undefined&&d.e2r1a!==''&&o1>=8&&o1<=9.5)ok++;if(d.e2r1b==='สว่าง')ok++;g.e2=[ok,t];
+ ok=0;t=0;GATES.forEach(x=>[...x[2]].forEach((b,i)=>{t++;if(d['e3'+x[0]+i]===b)ok++}));[['0','1'],['1','0']].forEach((p,i)=>{t++;if(d['e3not'+i]===p[1])ok++});g.e3=[ok,t];
+ ok=0;t=10;DIG.forEach((b,i)=>{if((d['e4d'+i]||'')===b)ok++});
+ t+=2;if((d.e4a2||'')==='0010010')ok++;if((d.e4a5||'')==='0100100')ok++;g.e4=[ok,t];
+ ok=0;t=2;const c=[0,1,2].map(i=>parseFloat(d['e5r'+i+'a']));
+ if(c[0]>c[1])ok++;if(c[2]>c[1])ok++;g.e5=[ok,t];
+ g.fill={};Object.keys(FULL).forEach(e=>g.fill[e]=fillCount(d,e));return g;}
+/* ===== อัปเดตหน้าจอ ===== */
+function update(){
+ const g=grade(D);let done=0;
+ SEC.forEach(([id])=>{if(id==='info')return;const f=fillCount(D,id)>=expect(id)*.8;const a=document.querySelector(`nav a[data-n="${id}"]`);a&&a.classList.toggle('done',f);if(f)done++});
+ const ai=document.querySelector('nav a[data-n="info"]');const infoOk=!!(D.sid&&D.name);ai&&ai.classList.toggle('done',infoOk);
+ const total=done+(infoOk?1:0);$('#pg').style.width=(total/6*100)+'%';$('#pt').textContent=`กรอกแล้ว ${total}/6 ส่วน`;
+ try{localStorage.setItem(LS,JSON.stringify(D))}catch(e){}}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;D[k]=e.target.value;if(k==='e4a2'||k==='e4a5'){D[k]=D[k].replace(/[^01]/g,'');e.target.value=D[k]}update()});
+document.addEventListener('click',e=>{const p=e.target.closest('path[data-d]');if(!p)return;
+ const i=p.dataset.d,j=+p.dataset.s;let b=(D['e4d'+i]||'0000000').padEnd(7,'0').split('');b[j]=b[j]==='1'?'0':'1';D['e4d'+i]=b.join('');
+ p.classList.toggle('on',b[j]==='1');$('#b'+i).textContent=D['e4d'+i];update()});
+/* ===== ส่ง/ดาวน์โหลด ===== */
+function payload(){return {form:CONFIG.FORM_ID,sid:(D.sid||'').trim(),name:(D.name||'').trim(),cls:D.cls||'',no:D.no||'',submittedAt:new Date().toISOString(),answers:D}}
+function msg(t,c){const s=$('#st');s.textContent=t;s.className='msg '+(c||'')}
+function download(p){const b=new Blob([JSON.stringify(p,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`${p.sid||'ไม่ระบุรหัส'}_ใบงานบทที่1.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500)}
+$('#dl').onclick=()=>{if(!(D.sid&&D.name)){msg('กรอกรหัสและชื่อก่อน','bad');location.hash='info';return}download(payload());msg('ดาวน์โหลดแล้ว','ok')};
+$('#send').onclick=async()=>{
+ if(!(D.sid&&D.name)){msg('กรอกรหัสนักเรียนและชื่อ-สกุลก่อนส่ง','bad');location.hash='info';return}
+ if(!/^[01]{7}$/.test(D.e4a2||'x')&&(D.e4a2||D.e4a5)){msg('ตอนที่ ข ของการทดลอง 4 ต้องเป็นเลข 0 และ 1 รวม 7 หลัก','bad');location.hash='e4';return}
+ const p=payload();
+ if(!CONFIG.ENDPOINT){download(p);msg('ยังไม่ได้ตั้งค่าที่รับงาน จึงดาวน์โหลดไฟล์ให้แทน ส่งไฟล์นี้ให้ครู','ok');return}
+ const b=$('#send');b.disabled=true;msg('กำลังส่ง…');
+ try{await fetch(CONFIG.ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(p)});
+  localStorage.setItem(LS+':sent',p.submittedAt);msg('ส่งแล้วเมื่อ '+new Date().toLocaleTimeString('th-TH')+' (แก้ไขแล้วกดส่งซ้ำได้)','ok')}
+ catch(err){msg('ส่งไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือกดดาวน์โหลดไฟล์ส่งครู','bad')}
+ b.disabled=false};
+/* ===== หน้าครู ===== */
+let ROWS=[],MAN={};try{MAN=JSON.parse(localStorage.getItem(LS+':man')||'{}')}catch(e){}
+function addRows(list){list.forEach(r=>{if(!r||!r.sid)return;const i=ROWS.findIndex(x=>x.sid===r.sid);if(i<0)ROWS.push(r);else if((r.submittedAt||'')>=(ROWS[i].submittedAt||''))ROWS[i]=r});ROWS.sort((a,b)=>a.sid.localeCompare(b.sid,'th',{numeric:true}));draw()}
+function manTotal(s){return Object.keys(FULL).reduce((a,e)=>a+(parseFloat((MAN[s]||{})[e])||0),0)}
+function draw(){
+ $('#tt').querySelector('thead').innerHTML=`<tr><th>รหัส</th><th>ชื่อ</th><th>ห้อง/เลขที่</th>${Object.keys(FULL).map(e=>`<th>ทดลอง ${e[1]}<br><span class="hint">ถูก · ให้คะแนน/${FULL[e]}</span></th>`).join('')}<th>รวม/100</th><th></th></tr>`;
+ $('#tt').querySelector('tbody').innerHTML=ROWS.map(r=>{const g=grade(r.answers);return `<tr><td>${esc(r.sid)}</td><td>${esc(r.name)}</td><td>${esc(r.cls)} ${esc(r.no)}</td>
+ ${Object.keys(FULL).map(e=>`<td class="c">${g[e][0]}/${g[e][1]}<br><input type="number" min="0" max="${FULL[e]}" step="any" style="width:70px" data-s="${esc(r.sid)}" data-e="${e}" value="${esc((MAN[r.sid]||{})[e]??'')}" aria-label="คะแนนทดลอง ${e[1]} ของ ${esc(r.name)}"></td>`).join('')}
+ <td class="c"><b id="t_${esc(r.sid)}">${manTotal(r.sid)}</b></td><td><button type="button" data-v="${esc(r.sid)}">ดูคำตอบ</button></td></tr>`}).join('')||'<tr><td colspan="10">ยังไม่มีข้อมูล</td></tr>'}
+$('#tt').addEventListener('input',e=>{const s=e.target.dataset.s;if(!s)return;(MAN[s]=MAN[s]||{})[e.target.dataset.e]=e.target.value;localStorage.setItem(LS+':man',JSON.stringify(MAN));const t=document.getElementById('t_'+s);if(t)t.textContent=manTotal(s)});
+$('#tt').addEventListener('click',e=>{const s=e.target.dataset.v;if(!s)return;const r=ROWS.find(x=>x.sid===s),a=r.answers,g=grade(a);
+ const cell=(ok)=>ok?'<span class="good">✓</span>':'<span class="wrong">✗</span>';
+ let h=`<h2>${esc(r.name)} (${esc(r.sid)})</h2><p class="hint">ส่งเมื่อ ${esc(new Date(r.submittedAt).toLocaleString('th-TH'))}</p>`;
+ h+=`<p>ถูกอัตโนมัติ: ${Object.keys(FULL).map(e=>`ทดลอง ${e[1]} = ${g[e][0]}/${g[e][1]}`).join(' · ')}</p>`;
+ h+='<h3>ทดลอง 1</h3>'+E1.map((n,i)=>`<div>${esc(n)}: ${['a','b','c'].map((c,j)=>`${esc(a['e1r'+i+c]||'-')} ${cell(ck(a['e1r'+i+c],KEY1[i][j]))}`).join(' · ')}</div>`).join('');
+ h+='<h3>ทดลอง 2</h3>'+E2.map((n,i)=>`<div>${n[0]} ${n[1]}: ${esc(a['e2r'+i+'a']||'-')} V · ${esc(a['e2r'+i+'b']||'-')}</div>`).join('');
+ h+='<h3>ทดลอง 3</h3>'+AB.map((n,i)=>`<div>A B = ${n}: ${GATES.map(x=>`${x[1]} ${esc(a['e3'+x[0]+i]||'-')}${cell(a['e3'+x[0]+i]===x[2][i])}`).join(' · ')}</div>`).join('')+`<div>น็อต: 0→${esc(a.e3not0||'-')} ${cell(a.e3not0==='1')} · 1→${esc(a.e3not1||'-')} ${cell(a.e3not1==='0')}</div>`;
+ h+='<h3>ทดลอง 4</h3>'+DIG.map((b,i)=>`<div>เลข ${i}: <span class="bits">${esc(a['e4d'+i]||'-------')}</span> ${cell((a['e4d'+i]||'')===b)} (นักเรียนระบุ ${esc(a['e4m'+i]||'-')})</div>`).join('')+`<div>แอโนด เลข 2: ${esc(a.e4a2||'-')} ${cell(a.e4a2==='0010010')} · เลข 5: ${esc(a.e4a5||'-')} ${cell(a.e4a5==='0100100')}</div>`;
+ h+='<h3>ทดลอง 5</h3>'+E5.map((n,i)=>`<div>R1 ${n[0]} C1 ${n[1]}: ${esc(a['e5r'+i+'a']||'-')} ครั้ง · ${esc(a['e5r'+i+'b']||'-')}</div>`).join('');
+ h+='<h3>คำตอบข้อเขียน</h3>'+Object.keys(Q).map(e=>Q[e].map((t,i)=>`<div class="q">ทดลอง ${e[1]} ข้อ ${i+1}: ${esc(t)}</div><div class="ans">${esc(a[e+'q'+i]||'(ไม่ตอบ)')}</div>`).join('')).join('');
+ h+='<p><button type="button" onclick="dlg.close()">ปิด</button></p>';const dlg=$('#dlg');dlg.innerHTML=h;window.dlg=dlg;dlg.showModal()});
+$('#fi').onchange=async e=>{const out=[];for(const f of e.target.files){try{const j=JSON.parse(await f.text());out.push(...(Array.isArray(j)?j:[j]))}catch(x){}}addRows(out);$('#tm').textContent=`โหลดแล้ว ${ROWS.length} คน`};
+$('#load').onclick=async()=>{if(!CONFIG.ENDPOINT){$('#tm').textContent='ยังไม่ได้ตั้งค่า ENDPOINT ในไฟล์ index.html';return}
+ $('#tm').textContent='กำลังโหลด…';try{const r=await fetch(CONFIG.ENDPOINT+'?key='+encodeURIComponent($('#tk').value));const j=await r.json();if(j.error){$('#tm').textContent='รหัสผ่านครูไม่ถูกต้อง';return}addRows(j.rows);$('#tm').textContent=`โหลดแล้ว ${ROWS.length} คน`}catch(x){$('#tm').textContent='โหลดไม่สำเร็จ'}};
+$('#csv').onclick=()=>{const hd=['รหัส','ชื่อ','ชั้น','เลขที่','ส่งเมื่อ',...Object.keys(FULL).flatMap(e=>[`ทดลอง${e[1]}_ถูก`,`ทดลอง${e[1]}_เต็ม`,`ทดลอง${e[1]}_คะแนนครู`]),'รวม'];
+ const rows=ROWS.map(r=>{const g=grade(r.answers);return [r.sid,r.name,r.cls,r.no,r.submittedAt,...Object.keys(FULL).flatMap(e=>[g[e][0],g[e][1],(MAN[r.sid]||{})[e]??'']),manTotal(r.sid)]});
+ const t='\ufeff'+[hd,...rows].map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='คะแนนใบงานบทที่1.csv';a.click()};
+$('#back').onclick=e=>{e.preventDefault();location.hash=''};
+function route(){const t=location.hash==='#teacher';document.body.classList.toggle('teacher',t);if(t)draw()}
+addEventListener('hashchange',route);render();route();
+</script>
 </body>
 </html>
